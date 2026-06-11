@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PixWX 激活中心</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #08111f;
+        --panel: rgba(11, 26, 48, 0.92);
+        --line: rgba(128, 180, 255, 0.24);
+        --text: #e8f2ff;
+        --muted: #8fa8c8;
+        --accent: #54a8ff;
+        --accent-2: #7b61ff;
+        --danger: #ff8ab0;
+        --ok: #7ce7c5;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at top, rgba(79, 146, 255, 0.16), transparent 32%),
+          linear-gradient(180deg, #07111f 0%, #030812 100%);
+        color: var(--text);
+      }
+
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 20px 56px;
+      }
+
+      .hero {
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 34px;
+      }
+
+      .hero p,
+      .hint,
+      .result-meta {
+        color: var(--muted);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 18px;
+      }
+
+      .card {
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--panel);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+      }
+
+      .card h2 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 14px;
+      }
+
+      label {
+        font-size: 13px;
+        color: #c7daf5;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(128, 180, 255, 0.18);
+        background: rgba(4, 12, 23, 0.9);
+        color: var(--text);
+        outline: none;
+      }
+
+      textarea {
+        min-height: 116px;
+        resize: vertical;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 11px 18px;
+        color: white;
+        cursor: pointer;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      }
+
+      button.secondary {
+        background: rgba(84, 168, 255, 0.12);
+        border: 1px solid rgba(84, 168, 255, 0.28);
+      }
+
+      .status {
+        margin-top: 14px;
+        font-size: 14px;
+      }
+
+      .status.error {
+        color: var(--danger);
+      }
+
+      .status.success {
+        color: var(--ok);
+      }
+
+      pre {
+        white-space: pre-wrap;
+        word-break: break-all;
+        margin: 14px 0 0;
+        padding: 14px;
+        background: rgba(4, 12, 23, 0.9);
+        border: 1px solid rgba(128, 180, 255, 0.12);
+        border-radius: 12px;
+      }
+
+      .footer {
+        margin-top: 20px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="hero">
+        <h1>PixWX 激活中心</h1>
+        <p>这是一套“首次联网激活，后续离线使用”的 Netlify 版授权服务。</p>
+      </div>
+
+      <div class="grid">
+        <section class="card">
+          <h2>签发 Pix Token</h2>
+          <div class="hint">只给你自己使用。填写管理口令后即可生成首次激活用的 Pix Token。</div>
+
+          <div class="field">
+            <label for="adminSecret">管理口令</label>
+            <input id="adminSecret" type="password" placeholder="PIXWX_ADMIN_SECRET" />
+          </div>
+          <div class="field">
+            <label for="licensee">客户名称</label>
+            <input id="licensee" type="text" placeholder="例如：张三公司" />
+          </div>
+          <div class="field">
+            <label for="days">有效天数</label>
+            <input id="days" type="number" value="365" min="1" />
+          </div>
+          <div class="field">
+            <label for="machine">机器指纹（可选）</label>
+            <input id="machine" type="text" placeholder="留空表示首次激活时自动绑定设备" />
+          </div>
+          <div class="field">
+            <label for="features">功能标记</label>
+            <input id="features" type="text" value="reply,rpa" />
+          </div>
+
+          <div class="actions">
+            <button id="issueBtn">生成 Pix Token</button>
+            <button class="secondary" id="copyIssueBtn" type="button">复制结果</button>
+          </div>
+
+          <div id="issueStatus" class="status"></div>
+          <pre id="issueResult">这里会显示生成结果</pre>
+        </section>
+
+        <section class="card">
+          <h2>测试激活接口</h2>
+          <div class="hint">这里模拟客户端首次联网激活，激活成功后返回可离线保存的授权码。</div>
+
+          <div class="field">
+            <label for="pixToken">Pix Token</label>
+            <textarea id="pixToken" placeholder="粘贴刚生成的 Pix Token"></textarea>
+          </div>
+          <div class="field">
+            <label for="machineFingerprint">机器指纹</label>
+            <input id="machineFingerprint" type="text" placeholder="客户从 PixWX 里复制过来的机器指纹" />
+          </div>
+
+          <div class="actions">
+            <button id="activateBtn">执行首次激活</button>
+            <button class="secondary" id="copyActivateBtn" type="button">复制结果</button>
+          </div>
+
+          <div id="activateStatus" class="status"></div>
+          <pre id="activateResult">这里会显示离线授权结果</pre>
+        </section>
+      </div>
+
+      <div class="footer">
+        发布后，在 PixWX 里填写这个站点地址作为“授权服务地址”，客户输入 Pix Token 并点击“联网激活”即可。
+      </div>
+    </div>
+
+    <script>
+      const issueBtn = document.getElementById('issueBtn')
+      const activateBtn = document.getElementById('activateBtn')
+      const copyIssueBtn = document.getElementById('copyIssueBtn')
+      const copyActivateBtn = document.getElementById('copyActivateBtn')
+
+      issueBtn.addEventListener('click', async () => {
+        const resultNode = document.getElementById('issueResult')
+        const statusNode = document.getElementById('issueStatus')
+        statusNode.textContent = '生成中...'
+        statusNode.className = 'status'
+
+        const payload = {
+          adminSecret: document.getElementById('adminSecret').value.trim(),
+          licensee: document.getElementById('licensee').value.trim(),
+          days: document.getElementById('days').value.trim(),
+          machine: document.getElementById('machine').value.trim(),
+          features: document.getElementById('features').value.trim()
+        }
+
+        const response = await fetch('/.netlify/functions/admin-issue-token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+        const result = await response.json()
+        statusNode.textContent = result.message || (result.success ? '已生成' : '生成失败')
+        statusNode.className = `status ${result.success ? 'success' : 'error'}`
+        resultNode.textContent = JSON.stringify(result, null, 2)
+
+        if (result.pixToken) {
+          document.getElementById('pixToken').value = result.pixToken
+        }
+      })
+
+      activateBtn.addEventListener('click', async () => {
+        const resultNode = document.getElementById('activateResult')
+        const statusNode = document.getElementById('activateStatus')
+        statusNode.textContent = '激活中...'
+        statusNode.className = 'status'
+
+        const payload = {
+          pixToken: document.getElementById('pixToken').value.trim(),
+          machineFingerprint: document.getElementById('machineFingerprint').value.trim()
+        }
+
+        const response = await fetch('/.netlify/functions/activate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+        const result = await response.json()
+        statusNode.textContent = result.message || (result.success ? '激活成功' : '激活失败')
+        statusNode.className = `status ${result.success ? 'success' : 'error'}`
+        resultNode.textContent = JSON.stringify(result, null, 2)
+      })
+
+      copyIssueBtn.addEventListener('click', () => copyText(document.getElementById('issueResult').textContent))
+      copyActivateBtn.addEventListener('click', () =>
+        copyText(document.getElementById('activateResult').textContent)
+      )
+
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text)
+          alert('已复制到剪贴板')
+        } catch (error) {
+          alert(`复制失败：${error instanceof Error ? error.message : String(error)}`)
+        }
+      }
+    </script>
+  </body>
+</html>

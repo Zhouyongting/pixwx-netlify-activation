@@ -1,0 +1,10 @@
+{
+  "name": "pixwx-netlify-activation",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "PixWX 首次联网激活服务（Netlify 版）",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
